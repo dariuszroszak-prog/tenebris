@@ -1,0 +1,132 @@
+# Tenebris — Unreal Engine 5 (C++ / Blueprints)
+#
+# Kept on purpose (do not ignore):
+#   Source/  Content/  Config/  *.uproject  docs/
+#   Blueprint assets (*.uasset, *.umap) and module files (*.Build.cs, *.Target.cs)
+
+# ---------------------------------------------------------------------------
+# Unreal Engine — generated / local
+# ---------------------------------------------------------------------------
+
+Binaries/
+Build/
+DerivedDataCache/
+Intermediate/
+Saved/
+
+# Plugin and nested copies of the same generated folders
+**/Binaries/
+**/DerivedDataCache/
+**/Intermediate/
+**/Saved/
+
+# Cooked / packaged output
+Packaged/
+ArchivedBuilds/
+StagedBuilds/
+
+# Compiled maps and shader caches that sit next to content
+*_BuiltData.uasset
+*.ushaderbytecode
+*.upipelinecache
+*.udic
+
+# Crash dumps
+*.dmp
+
+# ---------------------------------------------------------------------------
+# C++ build artifacts (usually already under Binaries/ or Intermediate/)
+# ---------------------------------------------------------------------------
+
+*.obj
+*.o
+*.pch
+*.gch
+*.pdb
+*.idb
+*.ilk
+*.exp
+*.lib
+*.a
+*.so
+*.dylib
+*.dll
+*.exe
+*.out
+*.app
+
+# ---------------------------------------------------------------------------
+# Visual Studio
+# ---------------------------------------------------------------------------
+
+.vs/
+*.sln
+*.suo
+*.sdf
+*.opensdf
+*.VC.db
+*.VC.opendb
+*.VC.db-journal
+*.user
+*.userosscache
+*.sln.docstates
+*.psess
+*.vsp
+*.vspx
+*.sap
+ipch/
+enc_temp_folder/
+
+# JetBrains Rider (common UE C++ IDE)
+.idea/
+*.sln.iml
+
+# Xcode, if the project is ever generated on macOS
+*.xcodeproj
+*.xcworkspace
+xcuserdata/
+
+# ---------------------------------------------------------------------------
+# Cursor
+# Local IDE state stays out of git. Shared rules and skills stay tracked.
+# ---------------------------------------------------------------------------
+
+.cursor/*
+!.cursor/rules/
+!.cursor/rules/**
+!.cursor/skills/
+!.cursor/skills/**
+
+# Editor workspace junk (Cursor is VS Code–based). Shared task/debug files stay tracked.
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/tasks.json
+*.code-workspace
+
+# ---------------------------------------------------------------------------
+# Local environment
+# ---------------------------------------------------------------------------
+
+.env
+.env.*
+!.env.example
+
+node_modules/
+
+__pycache__/
+*.py[cod]
+.Python
+.venv/
+venv/
+env/
+
+# ---------------------------------------------------------------------------
+# OS junk
+# ---------------------------------------------------------------------------
+
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
