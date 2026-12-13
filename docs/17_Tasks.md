@@ -5,11 +5,13 @@
 
 # Current Phase
 
-Phase 1 - Unreal Vertical Slice
+Phase 1 - Core Network & Vertical Slice Foundation
 
 Goal:
 
-Create the first playable Tenebris prototype.
+Create the first playable Tenebris prototype on the three-tier network split: UE Client, UE Dedicated Server, External Backend + Database.
+
+Build a stable loop of movement, combat, and character save in one zone before auctions, guilds, raids, or many zones.
 
 ---
 
@@ -50,7 +52,7 @@ First Playable Scene
 
 [ ] Create first test map
 
-[ ] Configure AI workflow (Ludus AI in UE editor for UI/AI/world prototypes + external coding agent for backend/netcode)
+[ ] Configure the three-way AI workflow (Gemini for concept and architecture prompts, Cursor for docs/backend/netcode, Ludus AI in the UE editor for UI/AI/world prototypes — review before accept)
 ---
 
 # Character Prototype
@@ -162,12 +164,18 @@ Build a solid core loop (movement, combat, progression, and persistent character
 
 # Network & Persistence (Vertical Slice Baseline)
 
-[ ] Verify client + dedicated server flow (authoritative movement, combat, Wolf AI)
+[ ] Verify client + dedicated server flow (authoritative movement, collisions, combat, cooldowns, Wolf AI)
 
-[ ] Setup external backend + database connection (no direct client-to-DB access)
+[ ] Client-side prediction for movement and ability feedback only (server result wins; client untrusted for stats, damage, gold, inventory)
+
+[ ] Setup external backend + database (for example PostgreSQL + Redis). No direct client-to-database access
+
+[ ] Accounts and login tokens; dedicated server checks the join token before spawn
 
 [ ] Character load on join (stats, level 1-5, XP, equipped items, inventory)
 
-[ ] Backend-validated loot & XP/level persistence (e.g. Wolf Essence)
+[ ] Backend-validated loot and XP/level persistence (for example Wolf Essence) with idempotency keys
 
-[ ] Auto-save, logout save, and active character session lock
+[ ] Auto-save, logout save, and active character session lock (block a second session; anti-dupe)
+
+[ ] Keep the slice on one zone (`Radiant Reach Borderlands`). Do not start auctions, guilds, raids, or extra zones in this milestone

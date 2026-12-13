@@ -180,13 +180,37 @@ Prototype assets can be replaced later.
 
 Gameplay comes first.
 
+# Three-Tier Runtime Boundaries
+
+The Unreal project is only two of the three tiers. The database is not inside this project.
+
+UE Client (this project, client target):
+
+- Rendering, player input, UI/UMG, and client-side prediction.
+- Untrusted for stats, damage, gold, and inventory.
+
+UE Dedicated Server (this project, server target):
+
+- Authoritative for movement, collisions, combat, cooldowns, and enemy AI.
+- Vertical slice map is one zone: `MAP_RadiantVillage` / Radiant Reach Borderlands.
+- Later zones, channels, and instances are separate server processes. Do not build them before the single-zone loop is stable.
+
+External Backend + Database (separate service, for example PostgreSQL + Redis):
+
+- Authoritative for accounts, login tokens, characters, inventory, currencies, and transactions.
+- No UE module opens a database connection.
+- Active character session lock and idempotency keys live in the backend.
+- Auto-save and logout save are backend writes.
+
+---
+
 # Source Folder (C++ & Network Boundaries)
 
 Source/Tenebris/
 
 Keep authority and networking boundaries clear in code:
 
-- **Core / Network:** GameMode, PlayerState, PlayerController, replication rules, server authority checks (movement, combat, cooldowns)
-- **Backend / Persistence Client:** HTTP/RPC integration with external backend (join token verification, character load/save, transactional inventory/loot/XP sync, session lock handling) — no direct database connection from UE
-- **Gameplay / Abilities:** combat, stats, progression, enemy AI hooks
-- **Client / UI:** presentation, HUD/UMG bindings, visual/audio feedback (untrusted for stats, gold, or item ownership)
+- **Core / Network:** GameMode, PlayerState, PlayerController, replication rules, server authority checks (movement, collisions, combat, cooldowns, enemy AI)
+- **Backend / Persistence Client:** HTTP/RPC integration with the external backend (join token verification, character load/save, transactional inventory/loot/XP sync, idempotency keys, session lock handling). No direct database connection from UE
+- **Gameplay / Abilities:** combat, stats, progression, enemy AI hooks. Server applies the result; the client only predicts and displays it
+- **Client / UI:** presentation, HUD/UMG bindings, input, client-side prediction, visual/audio feedback (untrusted for stats, gold, or item ownership)

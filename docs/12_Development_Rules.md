@@ -20,7 +20,27 @@ Priorities:
 
 
 ## Network & Data Integrity Rules
-- The UE client is untrusted for health, stats, damage, gold, and inventory state.
-- The UE dedicated server is authoritative for movement, collisions, combat resolution, and cooldown validation.
-- The UE client never connects directly to the production database; all persistent reads/writes go through the backend API.
-- Critical state changes (loot, trades, crafting, zone transfer, logout save) must use transactional backend updates and idempotent requests.
+
+Three-tier network architecture. Authority is split on purpose.
+
+UE Client:
+
+- Rendering, player input, UI/UMG, and client-side prediction.
+- Completely untrusted for stats, damage, gold, and inventory.
+- Prediction is for responsiveness only. The server result wins.
+
+UE Dedicated Server:
+
+- Authoritative for movement, collisions, combat, cooldowns, and enemy AI.
+- The world is divided into zones, channels, and instances.
+- The vertical slice runs one zone. Do not add many zones before movement, combat, and character save are stable.
+
+External Backend + Database (for example PostgreSQL + Redis):
+
+- Authoritative for accounts, login tokens, characters, inventory, currencies, and transactions.
+- The UE client never connects directly to the database. Persistent reads and writes go through the backend API.
+- An active character session lock blocks a second live session for the same character. This is the protection against item duplication.
+- Critical operations (loot, trades, crafting, zone transfer, auto-save, logout save) use transactional updates and idempotency keys.
+- Character state is written on auto-save and on logout.
+
+Build the stable loop first: movement, combat, and character save. Auctions, guilds, raids, and many zones come after that loop is reliable.

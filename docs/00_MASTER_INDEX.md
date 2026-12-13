@@ -225,7 +225,7 @@ Completed.
 Phase 1 - Core Network & Vertical Slice Foundation
 
 Focus:
-- Three-tier architecture (UE Client, UE Dedicated Server, External Backend + DB)
-- Character auth/session flow, inventory persistence, and zone/server handoff baseline
-- AI workflow setup (Ludus AI inside UE + external coding agent for backend/netcode)
+- Three-tier network architecture (UE Client, UE Dedicated Server, External Backend + Database)
+- Character auth/session flow, inventory persistence, session lock, and a single-zone handoff baseline
+- Three-way AI workflow: Gemini (concept and architecture), Cursor (docs, backend, and netcode), Ludus AI (in-editor Unreal prototypes)
 

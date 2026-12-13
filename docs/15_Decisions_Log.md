@@ -1355,17 +1355,129 @@ The first playable prototype will be used to validate gameplay and attract futur
 
 ## Architecture & AI Workflow Decisions (Phase 1)
 
-### Decision: Three-Tier MMORPG Architecture
-- **Status:** Accepted
-- **Summary:** Split the game into UE Client, authoritative UE Dedicated Server(s), and an external Backend service with persistent database (PostgreSQL) and session/cache layer (Redis).
-- **Rationale:** Prevents client-side cheating, keeps economy/inventory state consistent across disconnects or zone transitions, and avoids overloading a single UE server process by scaling via zones/channels/instances.
+### Decision: Three-Tier MMORPG Network Architecture
+
+Date:
+2026-12-13
+
+Status:
+Accepted
+
+Decision:
+
+The online game is split into three tiers.
+
+UE Client:
+
+- Rendering, player input, UI/UMG, and client-side prediction.
+- Completely untrusted for stats, damage, gold, and inventory.
+- Prediction improves responsiveness. The dedicated server result is the one that counts.
+
+UE Dedicated Server:
+
+- Authoritative for movement, collisions, combat, cooldowns, and enemy AI.
+- The world is divided into zones, channels, and instances so one process does not own the whole world.
+- The vertical slice uses a single zone. Many zones wait until movement, combat, and character save are stable.
+
+External Backend + Database (for example PostgreSQL + Redis):
+
+- Authoritative for accounts, login tokens, characters, inventory, currencies, and transactions.
+- The UE client never connects directly to the database.
+- An active character session lock stops the same character from being online twice. This is the protection against item duplication.
+- Critical operations use idempotency keys.
+- Character state is written on auto-save and on logout.
+
+Reason:
+
+The client cannot be trusted with economy or combat results. Persistent character data must survive disconnects and zone changes. Zones, channels, and instances keep dedicated servers from owning the entire world. The first playable slice still proves only one zone.
+
+Impact:
+
+- Replication and combat rules live on the dedicated server.
+- Accounts, inventory, and currency live in the backend.
+- Auctions, guilds, raids, and multi-zone travel are later systems. They are not part of the first loop.
 
 ### Decision: Backend-Authoritative Inventory & Session Locking
-- **Status:** Accepted
-- **Summary:** Inventory, currency, and progression mutations are validated and committed through backend transactions with active character session locks and idempotency keys.
-- **Rationale:** Mitigates item duplication and race conditions during trading, loot, auto-save, and zone transfers.
+
+Date:
+2026-12-13
+
+Status:
+Accepted
+
+Decision:
+
+Inventory, currency, and progression changes are validated and committed through backend transactions.
+
+Rules:
+
+- One active session lock per character.
+- Idempotency keys on critical operations (loot, trades, crafting, zone transfer, auto-save, logout save).
+- Auto-save while playing, and a full save on logout, then release of the session lock.
+
+Reason:
+
+This limits item duplication and race conditions during trading, loot, auto-save, logout, and zone transfers.
 
 ### Decision: Hybrid AI Development Workflow (Ludus AI + External Coding Agent)
-- **Status:** Accepted
-- **Summary:** Use Ludus AI within Unreal Engine for prompt-driven prototyping of UE content/logic (UMG, Blueprints, AI, world/effects) and an external coding agent for backend services, database schemas, and sensitive C++ networking/validation code.
-- **Rationale:** Maximizes speed inside the UE editor while keeping backend architecture, security, and complex replication under tight engineering control.
+
+Date:
+2026-12-13
+
+Status:
+Refined
+
+This two-tool split is kept as history. It is refined by the Three-Way AI Workflow decision below.
+
+The in-editor role remains Ludus AI. The external coding agent is Cursor. Gemini is added as the concept and architecture advisor.
+
+Earlier summary, still valid for those two roles:
+
+- Ludus AI inside Unreal Engine for prompt-driven prototypes (UMG, Blueprints, AI, world, effects).
+- An external coding agent for backend services, database schemas, and sensitive C++ networking and validation code.
+
+Reason this was not enough on its own:
+
+High-level planning and prompt preparation needed a named advisor that does not edit the repo or the editor project.
+
+### Decision: Three-Way AI Workflow
+
+Date:
+2026-12-13
+
+Status:
+Accepted
+
+Decision:
+
+AI development uses three roles.
+
+Gemini — External Concept & Architecture Advisor:
+
+- High-level planning.
+- Design decisions and architectural consultation.
+- Verifying ideas.
+- Preparing guidelines and prompts for the other tools.
+- Does not edit the local repo or the Unreal project directly.
+
+Cursor — Local Repo, Docs, Backend & Netcode Agent:
+
+- Documentation in `docs/`.
+- External backend, database schemas, and API.
+- Sensitive C++ networking and anti-cheat code.
+
+Ludus AI — In-Editor Unreal Engine Agent:
+
+- Rapid prototyping from prompts inside the Unreal Editor.
+- Blueprints, UMG interfaces, enemy AI behaviors, locations, materials, and effects.
+- Generated changes must be reviewed and tested before they are accepted.
+
+Reason:
+
+Each tool stays on the work it is suited for. Editor speed stays with Ludus AI. Repository, persistence, and security stay with Cursor. Direction and architecture stay with Gemini, then land in this decisions log.
+
+Impact:
+
+- Prompts for Unreal content go to Ludus AI only after the idea is checked.
+- Docs, backend, and netcode changes go through Cursor.
+- A Ludus AI change is not accepted until a person verifies it.

@@ -19,8 +19,13 @@ Unreal Engine
 
 Development approach:
 
-- Blueprints first for UI (UMG), world/atmosphere, visual feedback, and rapid prototype iteration (e.g., via Ludus AI)
-- C++ for dedicated server authority, network replication, core combat/stat rules, and backend API integration
+- Blueprints first for UI (UMG), world/atmosphere, visual feedback, and rapid prototype iteration (Ludus AI inside the editor; review before accept)
+- C++ for dedicated server authority, network replication, core combat/stat rules, and backend API integration (Cursor)
+- Architecture and task prompts checked first with Gemini, then recorded in Decisions_Log.md
+
+Slice scope:
+
+Prove one zone. Build a stable loop of movement, combat, and character save before auctions, guilds, raids, or many zones.
 
 ---
 
@@ -213,9 +218,9 @@ The prototype should feel like:
 
 Even in the vertical slice, keep multiplayer and data boundaries clear:
 
-- **UE Client:** renders Light Village and Corrupted Forest, sends player input (movement, target selection, basic strike, defensive stance, shield ability), and displays UI/feedback. Untrusted for stats, damage, gold, or item ownership.
-- **UE Dedicated Server:** runs the slice zone (`Radiant Reach Borderlands`) authoritatively — validates movement, collisions, combat resolution, cooldowns, and `Corrupted Wolf` AI states.
-- **External Backend + Database:** handles authentication/join tokens, loads character snapshot on entry, commits XP/level/inventory/loot (`Wolf Essence`) updates transactionally, enforces character session locks, and saves state on auto-save and logout.
+- **UE Client:** renders Light Village and Corrupted Forest, sends player input (movement, target selection, basic strike, defensive stance, shield ability), shows UI/UMG, and may use client-side prediction for responsiveness. Completely untrusted for stats, damage, gold, and inventory. The server result wins.
+- **UE Dedicated Server:** runs the single slice zone (`Radiant Reach Borderlands`) authoritatively — movement, collisions, combat, cooldowns, and `Corrupted Wolf` AI. Later the world is zones, channels, and instances. This slice does not add those yet.
+- **External Backend + Database** (for example PostgreSQL + Redis): authoritative for accounts, login tokens, the character, inventory, currencies, and transactions. Loads the character snapshot on entry. Commits XP, level, inventory, and loot (`Wolf Essence`) with transactions and idempotency keys. Holds the active character session lock. Saves on auto-save and on logout.
 - **No direct DB access:** the UE client never connects directly to the database.
 
 ---
@@ -224,5 +229,8 @@ Even in the vertical slice, keep multiplayer and data boundaries clear:
 
 1. Player authenticates and receives a join token + slice server target.
 2. UE Dedicated Server verifies token, loads character state (level 1-5, XP, stats, equipped `Rusty Iron Blade` & `Light Guard Armor`, inventory) from backend, and spawns the character in `Light Village`.
-3. Player moves to `Corrupted Forest`, fights `Corrupted Wolf`, gains XP/levels, and loots `Wolf Essence` validated by the server and committed via backend.
-4. State persists on periodic auto-save and clean disconnect (`OnLogout`), releasing the active character session lock.
+3. Player moves to `Corrupted Forest`, fights `Corrupted Wolf`, gains XP/levels, and loots `Wolf Essence`. The dedicated server validates the result. The backend commits it with an idempotency key.
+4. State persists on periodic auto-save and on logout (`OnLogout`). Logout releases the active character session lock.
+5. A second client cannot join the same character while that lock is held.
+
+The slice stops here. Auctions, guilds, raids, and extra zones are out of scope until this loop is stable.

@@ -151,25 +151,52 @@ The goal:
 Create a living world where players cooperate, compete and create stories.
 
 
-# Tooling Roles (UE Editor vs. Backend & Netcode)
+# Three-Way AI Workflow
 
-Use specialized AI tools for the parts of the project they handle best:
+AI work is split across three roles. Each tool owns a different layer.
 
-- **Inside Unreal Engine (Ludus AI):**
-  - Rapid prompt-driven creation and iteration of UE content and prototypes: Blueprints, UMG UI (inventory, HUD), enemy AI/behavior prototypes, world/scene elements, materials, and visual/audio effects.
-  - Always review generated changes and test them in play/PIE before accepting.
+Final project decisions still belong in Decisions_Log.md.
 
-- **Outside Unreal Engine (External Coding Agent):**
-  - Backend services, authentication/session tokens, database schema and transactions (e.g., PostgreSQL + Redis), and API contracts.
-  - Sensitive C++ networking code, replication rules, server authority checks, and anti-cheat/anti-dupe logic.
+## Gemini — External Concept & Architecture Advisor
+
+High-level work outside the repository:
+
+- planning,
+- design decisions,
+- architectural consultation,
+- verifying ideas before they become tasks,
+- preparing guidelines and prompts for the other tools.
+
+Gemini does not edit the local repo or the Unreal project directly.
+
+## Cursor — Local Repo, Docs, Backend & Netcode Agent
+
+Works in the local repository. This is the external coding agent for docs, backend, and sensitive netcode.
+
+- Documentation in `docs/`.
+- External backend, database schemas, and API contracts (for example PostgreSQL + Redis).
+- Sensitive C++ networking code, replication rules, server authority checks, and anti-cheat / anti-dupe logic.
+
+## Ludus AI — In-Editor Unreal Engine Agent
+
+Rapid prototyping from prompts inside the Unreal Editor:
+
+- Blueprints,
+- UMG interfaces (inventory, HUD),
+- enemy AI behaviors,
+- locations and world/scene elements,
+- materials and visual/audio effects.
+
+Generated changes must be reviewed and tested in play / PIE before they are accepted.
 
 ---
 
 # Multiplayer & Authority Rules for AI
 
-When generating code, Blueprints, or tasks involving networking or progression:
+When generating code, Blueprints, or tasks involving networking or progression, follow the three-tier network architecture:
 
-- Keep the **UE Dedicated Server** authoritative for movement, collisions, combat resolution, and cooldowns.
-- Keep the **Backend + Database** authoritative for persistent character data, inventory, currency, and transactional state changes (no direct UE client-to-database access).
-- Treat the **UE Client** as untrusted for stats, damage, gold, and item ownership; use client-side prediction only for responsiveness.
-- Respect the development order: do not build complex MMO/economy/PvP systems on top of unstable movement, combat, or multiplayer foundations.
+- **UE Client:** rendering, player input, UI/UMG, and client-side prediction only. Untrusted for stats, damage, gold, and inventory.
+- **UE Dedicated Server:** authoritative for movement, collisions, combat, cooldowns, and enemy AI. The world is divided into zones, channels, and instances. The vertical slice stays on one zone.
+- **External Backend + Database:** authoritative for accounts, login tokens, characters, inventory, currencies, and transactions. No direct UE client access to the database.
+- Active character session lock (one live session per character) and idempotency keys on critical operations. Auto-save and save on logout.
+- Respect the development order: movement, combat, and character save come before auctions, guilds, raids, or many zones.
