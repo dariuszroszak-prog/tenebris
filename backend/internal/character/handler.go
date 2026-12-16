@@ -20,9 +20,15 @@ import (
 //	POST /api/v1/sessions/heartbeat
 //	POST /api/v1/sessions/release
 //
-// Snapshot load and save stay unregistered until that milestone.
+// Snapshot routes:
+//
+//	POST /v1/characters
+//	GET  /v1/characters/{character_id}
+//	POST /v1/characters/{character_id}/saves
+//
+// The same snapshot operations are also mounted under /api/v1/characters.
 // The UE client does not call these routes.
-func Register(mux *http.ServeMux, locks *LockService) {
+func Register(mux *http.ServeMux, locks *LockService, snaps *SnapshotService) {
 	h := &lockHandler{svc: locks}
 	mux.HandleFunc("POST /v1/characters/{character_id}/session", h.acquire)
 	mux.HandleFunc("POST /v1/characters/{character_id}/session/heartbeat", h.heartbeat)
@@ -30,6 +36,7 @@ func Register(mux *http.ServeMux, locks *LockService) {
 	mux.HandleFunc("POST /api/v1/sessions/lock", h.acquire)
 	mux.HandleFunc("POST /api/v1/sessions/heartbeat", h.heartbeat)
 	mux.HandleFunc("POST /api/v1/sessions/release", h.release)
+	registerSnapshots(mux, snaps)
 }
 
 type lockHandler struct {

@@ -19,6 +19,7 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"os"
 	"os/signal"
 	"syscall"
 	"time"
@@ -52,13 +53,21 @@ func main() {
 	}
 	defer rdb.Close()
 
+	if err := postgres.Migrate(ctx, pool); err != nil {
+		log.Fatalf("migrate: %v", err)
+	}
+	if len(os.Args) > 1 && os.Args[1] == "migrate" {
+		return
+	}
+
 	tokenSvc := auth.NewTokenService(redis.NewJoinTokens(rdb))
 	lockSvc := character.NewLockService(redis.NewSessionLocks(rdb), tokenSvc)
+	snapSvc := character.NewSnapshotService(postgres.NewSnapshots(pool), lockSvc)
 
 	mux := http.NewServeMux()
 	httpapi.RegisterHealth(mux, pool, rdb)
 	auth.Register(mux, tokenSvc)
-	character.Register(mux, lockSvc)
+	character.Register(mux, lockSvc, snapSvc)
 
 	srv := &http.Server{
 		Addr:              cfg.HTTPAddr,
