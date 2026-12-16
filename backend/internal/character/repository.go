@@ -13,13 +13,13 @@ type Save struct {
 	Logout         bool
 }
 
-// Repository is the persistence port for characters.
+// Repository is the persistence port for character snapshots.
 //
-// PostgreSQL stores the snapshot and the idempotency record in one transaction.
-// Redis stores the active session lock. Neither store is reachable from the UE client.
+// PostgreSQL will store the snapshot and the idempotency record in one transaction.
+// The live session lock is a separate Redis port: LockStore.
+// Load and Commit stay unimplemented until the snapshot milestone.
+// The UE client never opens either store.
 type Repository interface {
 	Load(ctx context.Context, characterID string) (Snapshot, error)
-	AcquireSession(ctx context.Context, characterID, sessionID string) error
 	Commit(ctx context.Context, save Save) error
-	ReleaseSession(ctx context.Context, characterID, sessionID string) error
 }

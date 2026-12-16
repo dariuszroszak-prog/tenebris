@@ -52,10 +52,13 @@ func main() {
 	}
 	defer rdb.Close()
 
+	tokenSvc := auth.NewTokenService(redis.NewJoinTokens(rdb))
+	lockSvc := character.NewLockService(redis.NewSessionLocks(rdb), tokenSvc)
+
 	mux := http.NewServeMux()
 	httpapi.RegisterHealth(mux, pool, rdb)
-	auth.Register(mux)
-	character.Register(mux)
+	auth.Register(mux, tokenSvc)
+	character.Register(mux, lockSvc)
 
 	srv := &http.Server{
 		Addr:              cfg.HTTPAddr,
