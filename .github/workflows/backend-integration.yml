@@ -1,4 +1,4 @@
-@'
+$workflow = @'
 name: Backend Integration Tests
 
 on:
@@ -73,4 +73,8 @@ jobs:
           if [ -f /tmp/tenebris-api.pid ]; then
             kill "$(cat /tmp/tenebris-api.pid)" 2>/dev/null || true
           fi
-'@ | Set-Content -Path "D:\Tenebris\.github\workflows\backend-integration.yml" -Encoding utf8NoBOM
+'@
+
+$normalized = ($workflow -replace "`r`n", "`n") + "`n"
+[System.IO.File]::WriteAllText("D:\Tenebris\.github\workflows\backend-integration.yml", $normalized, [System.Text.UTF8Encoding]::new($false))
+[System.IO.File]::ReadAllBytes("D:\Tenebris\.github\workflows\backend-integration.yml")[0..5]
