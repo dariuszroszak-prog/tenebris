@@ -1,4 +1,3 @@
-New-Item -ItemType Directory -Path "D:\Tenebris\.github\workflows" -Force | Out-Null; $y = @'
 name: Backend Integration Tests
 
 on:
@@ -51,4 +50,3 @@ jobs:
           DATABASE_URL: postgres://tenebris:tenebris_ci_password@127.0.0.1:5432/tenebris?sslmode=disable
           REDIS_URL: redis://127.0.0.1:6379/0
         run: go test -tags=integration ./... -race -count=1
-'@; [System.IO.File]::WriteAllText("D:\Tenebris\.github\workflows\backend-integration.yml", ($y -replace "`r`n", "`n"), [System.Text.UTF8Encoding]::new($false))
