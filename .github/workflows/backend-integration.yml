@@ -1,0 +1,54 @@
+New-Item -ItemType Directory -Path "D:\Tenebris\.github\workflows" -Force | Out-Null; $y = @'
+name: Backend Integration Tests
+
+on:
+  push:
+    branches: [master, main]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/backend-integration.yml'
+  pull_request:
+    branches: [master, main]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/backend-integration.yml'
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: tenebris
+          POSTGRES_PASSWORD: tenebris_ci_password
+          POSTGRES_DB: tenebris
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26'
+          cache: true
+          cache-dependency-path: backend/go.sum
+      - run: go mod download
+      - run: go test ./... -race -count=1
+      - name: Run integration tests
+        env:
+          DATABASE_URL: postgres://tenebris:tenebris_ci_password@127.0.0.1:5432/tenebris?sslmode=disable
+          REDIS_URL: redis://127.0.0.1:6379/0
+        run: go test -tags=integration ./... -race -count=1
+'@; [System.IO.File]::WriteAllText("D:\Tenebris\.github\workflows\backend-integration.yml", ($y -replace "`r`n", "`n"), [System.Text.UTF8Encoding]::new($false))
