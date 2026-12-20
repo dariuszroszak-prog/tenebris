@@ -1,5 +1,3 @@
-$p = "D:\Tenebris\.github\workflows\backend-integration.yml"
-$yaml = @'
 name: Backend Integration Tests
 
 on:
