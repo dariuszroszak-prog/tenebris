@@ -78,7 +78,3 @@ jobs:
           if [ -f /tmp/tenebris-api.pid ]; then
             kill "$(cat /tmp/tenebris-api.pid)" 2>/dev/null || true
           fi
-'@
-$clean = ($yaml -replace "`r`n", "`n").TrimEnd("`n") + "`n"
-[System.IO.File]::WriteAllText($p, $clean, [System.Text.UTF8Encoding]::new($false))
-git -C D:\Tenebris diff -- .github/workflows/backend-integration.yml
