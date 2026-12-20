@@ -1,3 +1,4 @@
+$yaml = @"
 name: Backend Integration Tests
 
 on:
@@ -45,8 +46,31 @@ jobs:
           cache-dependency-path: backend/go.sum
       - run: go mod download
       - run: go test ./... -race -count=1
+      - name: Start API server
+        env:
+          DATABASE_URL: postgres://tenebris:tenebris_ci_password@127.0.0.1:5432/tenebris?sslmode=disable
+          REDIS_URL: redis://127.0.0.1:6379/0
+          HTTP_ADDR: :8080
+        run: |
+          go build -o /tmp/tenebris-api ./cmd/tenebris-api
+          /tmp/tenebris-api >/tmp/tenebris-api.log 2>&1 &
+          echo $! > /tmp/tenebris-api.pid
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:8080/healthz >/dev/null 2>&1 || curl -sf http://127.0.0.1:8080/health >/dev/null 2>&1 || (echo > /dev/tcp/127.0.0.1/8080) >/dev/null 2>&1; then
+              break
+            fi
+            sleep 1
+          done
       - name: Run integration tests
         env:
           DATABASE_URL: postgres://tenebris:tenebris_ci_password@127.0.0.1:5432/tenebris?sslmode=disable
           REDIS_URL: redis://127.0.0.1:6379/0
+          API_BASE_URL: http://127.0.0.1:8080
         run: go test -tags=integration ./... -race -count=1
+      - name: Stop API server
+        if: always()
+        run: |
+          if [ -f /tmp/tenebris-api.pid ]; then
+            kill "$(cat /tmp/tenebris-api.pid)" 2>/dev/null || true
+          fi
+"@; [System.IO.File]::WriteAllText("D:\Tenebris\.github\workflows\backend-integration.yml", ($yaml -replace "`r`n", "`n"), [System.Text.UTF8Encoding]::new($false))
